@@ -1,0 +1,13 @@
+services:
+  webarchief:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"   # alleen bereikbaar vanaf je eigen computer
+    volumes:
+      - ./data:/data            # je snapshots en database
+    init: true
+    ipc: host                   # Chromium heeft gedeeld geheugen nodig
+    restart: unless-stopped
+    # environment:
+    #   AUTH_USER: thomas       # zet beide om een wachtwoord te vragen
+    #   AUTH_PASS: kies-iets-langs
