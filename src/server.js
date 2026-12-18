@@ -3,6 +3,8 @@ const express = require('express');
 const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
+const os = require('node:os');
+const { spawn } = require('node:child_process');
 const store = require('./db');
 const { normalizeUrl } = require('./net');
 const capture = require('./capture');
@@ -148,12 +150,42 @@ app.get('/', (req, res) => {
   </section>
 
   <section class="tool">
+    <h2>Back-up</h2>
+    <p>Download je hele archief als één bestand en bewaar het op een veilige plaats.</p>
+    <a class="bookmarklet backup" href="/backup" download>Back-up downloaden</a>
+  </section>
+
+  <section class="tool">
     <h2>Archiveren met één klik</h2>
     <p>Sleep deze knop naar je bladwijzerbalk. Klik erop op eender welke pagina om ze hier klaar te zetten.</p>
     <a class="bookmarklet" href="${esc(bookmarklet)}" onclick="return false">Bewaar in ${esc(SITE_NAME)}</a>
   </section>
 </main>`,
   }));
+});
+
+// Het hele archief als .tar.gz: een kopie van de database plus de map snapshots.
+app.get('/backup', (req, res, next) => {
+  let tmp;
+  try {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'webarchief-backup-'));
+    store.copyDatabase(path.join(tmp, 'archief.db'));
+  } catch (e) {
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
+    return next(e);
+  }
+  res.attachment(`webarchief-backup-${new Date().toISOString().slice(0, 10)}.tar.gz`);
+  res.set('Cache-Control', 'no-store');
+  // COPYFILE_DISABLE: anders voegt macOS verborgen ._-bestanden toe.
+  const tar = spawn('tar', ['-czf', '-', '-C', tmp, 'archief.db', '-C', store.DATA_DIR, 'snapshots'],
+    { env: { ...process.env, COPYFILE_DISABLE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  tar.stdout.pipe(res, { end: false });
+  const cleanup = () => fs.rmSync(tmp, { recursive: true, force: true });
+  // Code 1 betekent enkel dat een bestand tijdens het lezen veranderde. Bij een echte
+  // fout breken we de verbinding af, zodat een halve back-up niet geslaagd lijkt.
+  tar.on('error', (e) => { console.error(e); cleanup(); res.destroy(); });
+  tar.on('close', (code) => { cleanup(); if (code === 0 || code === 1) res.end(); else res.destroy(); });
+  res.on('close', () => tar.kill());
 });
 
 app.post('/archiveer', (req, res) => {

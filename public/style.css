@@ -74,6 +74,8 @@ mark { background: var(--mark); color: inherit; padding: 0 0.15em; border-radius
 .tool p { color: var(--soft); max-width: 34rem; margin: 0.4rem 0 1rem; }
 .bookmarklet { display: inline-block; font-weight: 600; text-decoration: none; padding: 0.45rem 0.9rem; border: 1px dashed var(--ink); border-radius: 6px; cursor: grab; background: var(--card); }
 
+.bookmarklet.backup { border-style: solid; cursor: pointer; }
+
 .state { text-align: center; padding-top: 4rem; }
 .state h1 { font-size: 1.8rem; margin-bottom: 0.6rem; }
 .state p { margin: 0.4rem 0; }
