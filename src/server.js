@@ -17,6 +17,9 @@ const AUTH_PASS = process.env.AUTH_PASS || '';
 const RATE_PER_MIN = Number(process.env.RATE_PER_MIN || 10);
 const MAX_QUEUE = Number(process.env.MAX_QUEUE || 20);
 
+// Verandert mee met het stijlblad, zodat browsers niet de oude versie uit hun cache houden.
+const CSS_VERSION = Math.round(fs.statSync(path.join(__dirname, '..', 'public', 'style.css')).mtimeMs);
+
 const app = express();
 app.disable('x-powered-by');
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
@@ -37,7 +40,7 @@ function layout({ title, body, wide = false, head = '' }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${esc(title ? `${title} · ${SITE_NAME}` : SITE_NAME)}</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/style.css?v=${CSS_VERSION}">
 <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
 ${head}
 </head>
@@ -83,10 +86,24 @@ app.use((req, res, next) => {
 
 if (AUTH_USER && AUTH_PASS) {
   const expected = Buffer.from(`${AUTH_USER}:${AUTH_PASS}`);
+  // Na te veel foute pogingen wordt een IP-adres even geblokkeerd, ook voor het juiste wachtwoord.
+  const MAX_FAILS = 10;
+  const BLOCK_MS = 15 * 60_000;
+  const fails = new Map();   // ip -> { n, until }
+  setInterval(() => { const now = Date.now(); for (const [ip, f] of fails) if (f.until < now) fails.delete(ip); }, 60_000).unref();
+
   app.use((req, res, next) => {
     if (req.path === '/healthz') return next();
+    let f = fails.get(req.ip);
+    if (f && f.until < Date.now()) { fails.delete(req.ip); f = undefined; }
+    if (f && f.n >= MAX_FAILS) {
+      res.set('Retry-After', String(Math.ceil((f.until - Date.now()) / 1000)));
+      return res.status(429).send('Te veel foute pogingen. Probeer het over een kwartier opnieuw.');
+    }
     const got = Buffer.from((req.headers.authorization || '').replace(/^Basic\s+/i, ''), 'base64');
-    if (got.length === expected.length && crypto.timingSafeEqual(got, expected)) return next();
+    if (got.length === expected.length && crypto.timingSafeEqual(got, expected)) { fails.delete(req.ip); return next(); }
+    // Een eerste bezoek zonder wachtwoord telt niet als poging.
+    if (req.headers.authorization) fails.set(req.ip, { n: (f ? f.n : 0) + 1, until: Date.now() + BLOCK_MS });
     res.set('WWW-Authenticate', `Basic realm="${SITE_NAME}"`).status(401).send('Aanmelden vereist.');
   });
 }
@@ -155,11 +172,11 @@ app.get('/', (req, res) => {
     <a class="bookmarklet backup" href="/backup" download>Back-up downloaden</a>
   </section>
 
-  <section class="tool">
-    <h2>Archiveren met één klik</h2>
+  <details class="tool">
+    <summary><h2>Archiveren met één klik</h2></summary>
     <p>Sleep deze knop naar je bladwijzerbalk. Klik erop op eender welke pagina om ze hier klaar te zetten.</p>
     <a class="bookmarklet" href="${esc(bookmarklet)}" onclick="return false">Bewaar in ${esc(SITE_NAME)}</a>
-  </section>
+  </details>
 </main>`,
   }));
 });

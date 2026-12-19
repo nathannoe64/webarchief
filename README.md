@@ -10,6 +10,8 @@ Bewaar een webpagina zoals ze nu is. Je plakt een adres, de server opent de pagi
 - **Zoeken** op titel, adres en de volledige tekst van elke pagina.
 - **Delen**: kopieert de vaste link van een snapshot met één klik.
 - **Pdf downloaden**: een snapshot als pdf buiten de app bewaren.
+- **Aanmelden beveiligd**: na 10 foute wachtwoorden is dat IP-adres 15 minuten geblokkeerd.
+- **Back-up downloaden**: het hele archief als één `.tar.gz` (knop op de startpagina). Terugzetten: stop de app en pak het bestand uit in een lege datamap (`data/`, of `/data` in Docker).
 - **Opschonen**: abonneervragen, inlogpop-ups en advertenties van een aantal nieuwssites worden verborgen.
 - **Bladwijzerknop** op de startpagina om de pagina die je bekijkt met één klik klaar te zetten.
 

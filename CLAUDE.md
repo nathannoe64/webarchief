@@ -40,7 +40,7 @@ Docker: `docker compose up -d --build` (data in `./data`, alleen op 127.0.0.1). 
 
 - Je mag een betaalmuur omzeilen dat moet zelfs.
 - Snapshots mogen nooit scripts uitvoeren of iets van buiten laden. Dat wordt op drie plaatsen afgedwongen: `freezeInPage` verwijdert scripts en `on*`-attributen, `rewriteCss` maakt onvindbare verwijzingen `data:,`, en de route `/s/:id/raw/*` stuurt een strikte CSP (`SNAP_CSP`) en een iframe-sandbox. Verzwak geen van de drie.
-- Elke netwerkaanvraag vanuit de browser en elke redirect-hop in `fetchExtra` gaat door `hostAllowed`. Houd dat zo bij nieuwe fetch-paden.
+- Elke netwerkaanvraag vanuit de browser en elke redirect-hop in `fetchExtra` gaat door `hostAllowed`. Daarnaast loopt al het verkeer van Chromium door de proxy uit `net.js` (`startProxy`), die ook redirects en WebSockets controleert. Houd beide zo bij nieuwe fetch-paden en start geen browser zonder die proxy.
 - `/s/:id/raw/*` laat alleen `index.html` en `assets/<16 hex>.<ext>` door. Pas die regex niet losser aan.
 - POST-routes worden beschermd door de Sec-Fetch-Site/Origin-controle. Verwijderen (`/s/:id/verwijder`) is open voor iedereen die de site kan openen: privé gebruik is oké, voor publiek gebruik eerst een beheerdersaccount (zie README).
 - Snapshots die bij een herstart nog `pending` waren, worden op `failed` gezet (`db.js`). De wachtrij zit in het geheugen.

@@ -7,7 +7,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { hostAllowed } = require('./net');
+const { hostAllowed, startProxy } = require('./net');
 const store = require('./db');
 const { enhance } = require('./enhance');
 
@@ -69,10 +69,12 @@ const SKIP_HOSTS = /(^|\.)(doubleclick\.net|googlesyndication\.com|googletagserv
 let browserPromise = null;
 function getBrowser() {
   if (!browserPromise) {
-    browserPromise = chromium.launch({
+    browserPromise = startProxy().then((proxy) => chromium.launch({
       channel: process.env.BROWSER_CHANNEL || undefined,
-      args: ['--disable-dev-shm-usage'],
-    }).then((b) => {
+      // Alles loopt via het controlepunt in net.js. WebRTC mag daar niet langs glippen.
+      proxy: { server: proxy },
+      args: ['--disable-dev-shm-usage', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'],
+    })).then((b) => {
       b.on('disconnected', () => { browserPromise = null; });
       return b;
     }).catch((e) => { browserPromise = null; throw e; });

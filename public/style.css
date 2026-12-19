@@ -45,10 +45,11 @@ button.ghost { background: none; color: var(--soft); border-color: var(--line); 
 
 /* startpagina */
 .home { max-width: 52rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem) 5rem; }
-.home > section, .home > .section-head:first-child { margin-top: 3rem; }
-.hero { padding-top: 1.5rem; }
-.hero h1 { font-size: clamp(2rem, 5.5vw, 3.1rem); line-height: 1.08; max-width: 16ch; }
-.lede { color: var(--soft); max-width: 34rem; margin: 1rem 0 1.75rem; font-size: 1.05rem; }
+.home > section, .home > details.tool, .home > .section-head:first-child { margin-top: 3rem; }
+.hero { padding-top: 0; }
+.home > section.hero { margin-top: 1.75rem; }
+.hero h1 { font-size: clamp(1.5rem, 3.5vw, 2rem); line-height: 1.15; }
+.lede { color: var(--soft); max-width: 34rem; margin: 0.6rem 0 1.25rem; font-size: 1.05rem; }
 .archive { display: flex; gap: 0.5rem; }
 .archive input { flex: 1; font-family: var(--mono); font-size: 0.95rem; padding: 0.8rem 0.9rem; }
 .archive button { padding-inline: 1.5rem; }
@@ -75,6 +76,9 @@ mark { background: var(--mark); color: inherit; padding: 0 0.15em; border-radius
 .bookmarklet { display: inline-block; font-weight: 600; text-decoration: none; padding: 0.45rem 0.9rem; border: 1px dashed var(--ink); border-radius: 6px; cursor: grab; background: var(--card); }
 
 .bookmarklet.backup { border-style: solid; cursor: pointer; }
+
+details.tool summary { cursor: pointer; }
+details.tool summary h2 { display: inline-block; margin-left: 0.35rem; }
 
 .state { text-align: center; padding-top: 4rem; }
 .state h1 { font-size: 1.8rem; margin-bottom: 0.6rem; }
